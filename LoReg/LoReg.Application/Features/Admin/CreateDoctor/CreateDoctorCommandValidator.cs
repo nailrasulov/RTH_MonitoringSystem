@@ -1,0 +1,47 @@
+﻿using FluentValidation;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace LoReg.Application.Features.Admin.CreateDoctor
+{
+    public class CreateDoctorCommandValidator : AbstractValidator<CreateDoctorCommand>
+    {
+        public CreateDoctorCommandValidator()
+        {
+            RuleFor(x => x.FullName)
+                .NotEmpty().WithMessage("Zəhmət olmasa ad və soyadı daxil edin.")
+                .Matches(@"^[a-zA-ZəƏüÜöÖğĞıİşŞçÇ\s]+$")
+                    .WithMessage("Ad və soyad yalnız hərflərdən ibarət olmalıdır.");
+
+            RuleFor(x => x.DateOfBirth)
+                .NotEmpty().WithMessage("Zəhmət olmasa doğum tarixini seçin.")
+                .LessThan(DateTime.UtcNow.Date)
+                    .WithMessage("Seçilmiş doğum tarixi gələcək tarix ola bilməz.");
+
+            RuleFor(x => x.GenderId)
+                .NotEmpty().WithMessage("Zəhmət olmasa cinsinizi seçin.")
+                .Must(id => id is 1 or 2).WithMessage("Cins üçün etibarlı dəyər seçilməlidir.");
+
+            RuleFor(x => x.Username)
+                .NotEmpty().WithMessage("Zəhmət olmasa istifadəçi adını daxil edin.")
+                .MinimumLength(3).WithMessage("İstifadəçi adı minimum 3 xarakter olmalıdır.")
+                .Matches(@"^[a-zA-Z0-9_]+$")
+                    .WithMessage("İstifadəçi adında xüsusi simvollar və ya boşluq istifadə edilə bilməz.");
+
+            RuleFor(x => x.Email)
+                .NotEmpty().WithMessage("Zəhmət olmasa e-poçt ünvanınızı daxil edin.")
+                .EmailAddress().WithMessage("E-poçt ünvanı formatı yanlışdır.");
+
+            RuleFor(x => x.Password)
+                .NotEmpty().WithMessage("Zəhmət olmasa şifrəni daxil edin.")
+                .MinimumLength(8).WithMessage("Şifrə minimum 8 simvoldan ibarət olmalıdır.")
+                .Matches("[A-Z]").WithMessage("Şifrədə ən azı 1 böyük hərf olmalıdır.")
+                .Matches("[a-z]").WithMessage("Şifrədə ən azı 1 kiçik hərf olmalıdır.")
+                .Matches("[0-9]").WithMessage("Şifrədə ən azı 1 rəqəm olmalıdır.")
+                .Matches(@"[@#$!]").WithMessage("Şifrədə ən azı 1 xüsusi simvol (@, #, $, !) olmalıdır.");
+        }
+    }
+}
