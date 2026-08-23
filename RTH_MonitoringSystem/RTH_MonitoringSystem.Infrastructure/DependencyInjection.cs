@@ -30,7 +30,7 @@ namespace RTH_MonitoringSystem.Infrastructure
 
             services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
             services.Configure<SmtpSettings>(configuration.GetSection("SmtpSettings"));
-            services.Configure<ClientAppSettings>(configuration.GetSection("FrontendSettings"));
+            services.Configure<ClientAppSettings>(configuration.GetSection("ClientAppSettings"));
 
             return services;
         }
