@@ -1,15 +1,15 @@
-﻿using System.Text;
-using FluentValidation;
+﻿using FluentValidation;
 using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using RTH_MonitoringSystem.API.Middlewares;
 using RTH_MonitoringSystem.Application.Features.Auth.Common;
 using RTH_MonitoringSystem.Application.Features.Auth.Register;
 using RTH_MonitoringSystem.Infrastructure;
 using RTH_MonitoringSystem.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 

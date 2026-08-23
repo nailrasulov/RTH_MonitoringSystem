@@ -1,14 +1,8 @@
-﻿using RTH_MonitoringSystem.Application.Interfaces;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using RTH_MonitoringSystem.Application.Interfaces;
 using System.Net;
 using System.Net.Mail;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RTH_MonitoringSystem.Infrastructure.Email
 {
@@ -25,6 +19,24 @@ namespace RTH_MonitoringSystem.Infrastructure.Email
 
         public async Task SendPasswordResetEmailAsync(string toEmail, string fullName, string resetLink)
         {
+            var body = EmailTemplateBuilder.BuildActionEmail(
+                fullName, "Salam", "Şifrənizi sıfırlamaq üçün tələb göndərdiniz.",
+                "Şifrəni sıfırla", resetLink, "Bu link 15 dəqiqə ərzində aktivdir.");
+
+            await SendAsync(toEmail, "Şifrə sıfırlama tələbi", body);
+        }
+
+        public async Task SendEmailConfirmationAsync(string toEmail, string fullName, string confirmationLink)
+        {
+            var body = EmailTemplateBuilder.BuildActionEmail(
+                fullName, "Xoş gəldiniz", "Qeydiyyatı tamamlamaq üçün email ünvanınızı təsdiqləyin.",
+                "Email-i təsdiqlə", confirmationLink, "Bu link 24 saat ərzində aktivdir.");
+
+            await SendAsync(toEmail, "Email ünvanınızı təsdiqləyin", body);
+        }
+
+        private async Task SendAsync(string toEmail, string subject, string htmlBody)
+        {
             try
             {
                 using var client = new SmtpClient(_smtpSettings.Host, _smtpSettings.Port)
@@ -36,17 +48,14 @@ namespace RTH_MonitoringSystem.Infrastructure.Email
                 var message = new MailMessage
                 {
                     From = new MailAddress(_smtpSettings.FromEmail, _smtpSettings.FromName),
-                    Subject = "Şifrə sıfırlama linki",
-                    Body = BuildEmailBody(fullName, resetLink),
+                    Subject = subject,
+                    Body = htmlBody,
                     IsBodyHtml = true
                 };
-
                 message.To.Add(toEmail);
 
                 await client.SendMailAsync(message);
-
-                _logger.LogInformation("Şifrə sıfırlama email-i göndərildi: {Email}", toEmail);
-
+                _logger.LogInformation("Email göndərildi: {Email}", toEmail);
             }
             catch (Exception ex)
             {
@@ -54,76 +63,5 @@ namespace RTH_MonitoringSystem.Infrastructure.Email
                 throw;
             }
         }
-
-        public async Task SendEmailConfirmationAsync(string toEmail, string fullName, string confirmationLink)
-        {
-            try
-            {
-                using var client = new SmtpClient(_smtpSettings.Host, _smtpSettings.Port)
-                {
-                    Credentials = new NetworkCredential(_smtpSettings.Username, _smtpSettings.Password),
-                    EnableSsl = true
-                };
-
-                var message = new MailMessage
-                {
-                    From = new MailAddress(_smtpSettings.FromEmail, _smtpSettings.FromName),
-                    Subject = "Email ünvanınızı təsdiqləyin",
-                    Body = BuildConfirmationEmailBody(fullName, confirmationLink),
-                    IsBodyHtml = true
-                };
-                message.To.Add(toEmail);
-
-                await client.SendMailAsync(message);
-                _logger.LogInformation("Email confirmation göndərildi: {Email}", toEmail);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Email confirmation göndərilə bilmədi: {Email}", toEmail);
-                throw;
-            }
-        }
-
-        private static string BuildConfirmationEmailBody(string fullName, string confirmationLink)
-        {
-            return $@"
-        <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;'>
-            <h2 style='color: #4F46E5;'>Salam, {fullName}</h2>
-            <p>Diabetes Management System-ə xoş gəldiniz! Qeydiyyatı tamamlamaq üçün email ünvanınızı təsdiqləyin:</p>
-            <a href='{confirmationLink}' 
-               style='display: inline-block; padding: 12px 24px; background-color: #4F46E5; 
-                      color: white; text-decoration: none; border-radius: 8px; margin: 16px 0;'>
-                Email-i təsdiqlə
-            </a>
-            <p style='color: #666; font-size: 14px;'>
-                Bu link <strong>24 saat</strong> ərzində aktivdir.
-            </p>
-            <p style='color: #666; font-size: 14px;'>
-                Əgər bu qeydiyyatı siz etməmisinizsə, bu email-i nəzərə almayın.
-            </p>
-        </div>";
-        }
-
-        private static string BuildEmailBody(string fullName, string resetLink)
-        {
-            return $@"
-            <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;'>
-                <h2 style='color: #4F46E5;'>Salam, {fullName}</h2>
-                <p>Şifrənizi sıfırlamaq üçün tələb göndərdiniz.</p>
-                <p>Aşağıdakı düyməyə klikləyərək yeni şifrə təyin edə bilərsiniz:</p>
-                <a href='{resetLink}' 
-                   style='display: inline-block; padding: 12px 24px; background-color: #4F46E5; 
-                          color: white; text-decoration: none; border-radius: 8px; margin: 16px 0;'>
-                    Şifrəni sıfırla
-                </a>
-                <p style='color: #666; font-size: 14px;'>
-                    Bu link <strong>15 dəqiqə</strong> ərzində aktivdir.
-                </p>
-                <p style='color: #666; font-size: 14px;'>
-                    Əgər bu tələbi siz göndərməmisinizsə, bu email-i nəzərə almayın — 
-                    hesabınızda heç bir dəyişiklik edilməyəcək.
-                </p>
-            </div>";
-        } 
     }
 }

@@ -1,11 +1,6 @@
-﻿using RTH_MonitoringSystem.Domain.Entities;
+﻿using Microsoft.EntityFrameworkCore;
+using RTH_MonitoringSystem.Domain.Entities;
 using RTH_MonitoringSystem.Domain.Repositories;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RTH_MonitoringSystem.Infrastructure.Persistence.Repositories
 {
@@ -17,9 +12,9 @@ namespace RTH_MonitoringSystem.Infrastructure.Persistence.Repositories
             _context = context;
         }
 
-        public async Task<Gender?> GetByIdAsync(int id)
+        public Task<Gender?> GetByIdAsync(int id, CancellationToken cancellationToken)
         {
-            var gender = await _context.Genders.FirstOrDefaultAsync(x => x.Id == id);
+            var gender =  _context.Genders.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             return gender;
         }
     }

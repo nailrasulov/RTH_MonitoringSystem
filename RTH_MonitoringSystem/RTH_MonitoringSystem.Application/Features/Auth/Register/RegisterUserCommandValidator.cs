@@ -1,9 +1,4 @@
 ﻿using FluentValidation;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RTH_MonitoringSystem.Application.Features.Auth.Register
 {
@@ -20,8 +15,7 @@ namespace RTH_MonitoringSystem.Application.Features.Auth.Register
                 .LessThan(DateTime.UtcNow.Date).WithMessage("Doğum tarixi gələcək tarix ola bilməz.");
 
             RuleFor(x => x.GenderId)
-                .NotEmpty().WithMessage("Zəhmət olmasa cinsinizi seçin.")  
-                .Must(id => id is 1 or 2).WithMessage("Cins üçün etibarlı dəyər seçilməlidir.");
+                .GreaterThan(0).WithMessage("Zəhmət olmasa cinsinizi seçin.");
 
             RuleFor(x => x.Username)
                 .NotEmpty().WithMessage("Zəhmət olmasa istifadəçi adınızı daxil edin.")

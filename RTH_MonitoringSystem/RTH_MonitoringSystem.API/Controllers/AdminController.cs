@@ -1,11 +1,8 @@
-﻿using RTH_MonitoringSystem.Application.Common;
-using RTH_MonitoringSystem.Application.DTO_s;
-using RTH_MonitoringSystem.Application.Features.Admin.CreateAdmin;
-using RTH_MonitoringSystem.Application.Features.Admin.CreateDoctor;
-using MediatR;
+﻿using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using RTH_MonitoringSystem.Application.Common;
+using RTH_MonitoringSystem.Application.Features.Admin.CreateStaffUser;
 
 namespace RTH_MonitoringSystem.API.Controllers
 {
@@ -21,18 +18,12 @@ namespace RTH_MonitoringSystem.API.Controllers
             _mediator = mediator;
         }
 
-        [HttpPost("doctors")]
-        public async Task<IActionResult> CreateDoctor(CreateDoctorCommand command)
+        [HttpPost("staff")]
+        public async Task<IActionResult> CreateStaffUser(CreateStaffUserCommand command, CancellationToken cancellationToken)
         {
-            var result = await _mediator.Send(command);
-            return Ok(BaseResponse<UserResponseDto>.SuccessResponse(result));
+            var result = await _mediator.Send(command, cancellationToken);
+            return result.ToActionResult();
         }
 
-        [HttpPost("admins")]
-        public async Task<IActionResult> CreateAdmin(CreateAdminCommand command)
-        {
-            var result = await _mediator.Send(command);
-            return Ok(BaseResponse<UserResponseDto>.SuccessResponse(result));
-        }
     }
 }

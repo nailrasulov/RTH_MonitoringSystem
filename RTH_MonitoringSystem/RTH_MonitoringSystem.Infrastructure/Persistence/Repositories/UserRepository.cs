@@ -1,12 +1,6 @@
-﻿using RTH_MonitoringSystem.Domain.Entities;
+﻿using Microsoft.EntityFrameworkCore;
+using RTH_MonitoringSystem.Domain.Entities;
 using RTH_MonitoringSystem.Domain.Repositories;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens.Experimental;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RTH_MonitoringSystem.Infrastructure.Persistence.Repositories
 {
@@ -19,52 +13,48 @@ namespace RTH_MonitoringSystem.Infrastructure.Persistence.Repositories
             _context = context;
         }
 
-        public async Task AddAsync(User user)
+        public void Add(User user)
         {
-            await _context.Users.AddAsync(user);
-            await _context.SaveChangesAsync();
+            _context.Users.Add(user);
         }
 
-        public async Task<bool> ExistsByEmailAsync(string email)
+        public Task<bool> ExistsByEmailAsync(Domain.ValueObjects.Email email, CancellationToken cancellationToken = default)
         {
-            var exists = await _context.Users.AnyAsync(x => x.Email == email); 
+            var exists =  _context.Users.AnyAsync(x => x.Email == email.Value, cancellationToken); 
             return exists;
         }
 
-        public async Task<bool> ExistsByUsernameAsync(string username)
+        public Task<bool> ExistsByUsernameAsync(string username, CancellationToken cancellationToken = default)
         {
-            var exists = await _context.Users.AnyAsync(x => x.UserName == username);
+            var exists =  _context.Users.AnyAsync(x => x.UserName == username, cancellationToken);
             return exists;
         }
 
-        public async Task<User?> GetByEmailAsync(string email)
+        public  Task<User?> GetByEmailAsync(Domain.ValueObjects.Email email, CancellationToken cancellationToken = default)
         {
-            var user = await _context.Users
+            var user =  _context.Users
                                     .Include(x => x.Gender)
-                                    .FirstOrDefaultAsync(x => x.Email == email);
+                                    .Include(x => x.Role)
+                                    .FirstOrDefaultAsync(x => x.Email == email.Value, cancellationToken);
             return user;
         }
 
-        public async Task<User?> GetByIdAsync(int id)
+        public Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            var user = await _context.Users
-                                    .Include(x => x.Gender)
-                                    .FirstOrDefaultAsync(x => x.Id == id);
+            var user = _context.Users
+                              .Include(x => x.Gender)
+                              .Include(x => x.Role)   
+                              .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             return user;
         }
 
-        public async Task<User?> GetByUsernameAsync(string username)
+        public Task<User?> GetByUsernameAsync(string username, CancellationToken cancellationToken = default)
         {
-            var user = await _context.Users
+            var user = _context.Users
                                     .Include(x => x.Gender)
-                                    .FirstOrDefaultAsync(x => x.UserName == username);
+                                    .Include(x => x.Role)
+                                    .FirstOrDefaultAsync(x => x.UserName == username, cancellationToken);
             return user;
-        }
-
-        public async Task UpdateAsync(User user)
-        {
-             _context.Users.Update(user);
-            await _context.SaveChangesAsync();
         }
     }
 }

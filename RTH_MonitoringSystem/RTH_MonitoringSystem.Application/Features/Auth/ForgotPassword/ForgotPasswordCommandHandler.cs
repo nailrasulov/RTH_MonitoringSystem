@@ -1,61 +1,51 @@
-﻿using RTH_MonitoringSystem.Application.Common;
+﻿using MediatR;
+using Microsoft.Extensions.Options;
+using RTH_MonitoringSystem.Application.Common;
 using RTH_MonitoringSystem.Application.Interfaces;
 using RTH_MonitoringSystem.Domain.Repositories;
-using MediatR;
-using Microsoft.Extensions.Options;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
-using System.Security.Principal;
-using System.Text;
-using System.Threading.Tasks;
-using System.Web;
+using RTH_MonitoringSystem.Domain.ValueObjects;
 
 namespace RTH_MonitoringSystem.Application.Features.Auth.ForgotPassword
 {
-    public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordCommand>
+    public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordCommand, Result>
     {
         private readonly IEmailService _emailService;
         private readonly IUserRepository _userRepository;
-        private readonly FrontendSettings _frontendSettings;
+        private readonly ISecureTokenGenerator _secureTokenGenerator;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ClientAppSettings _frontendSettings;
 
-        public ForgotPasswordCommandHandler(IEmailService emailService, IUserRepository userRepository, IOptions<FrontendSettings> frontendSettings)
+        public ForgotPasswordCommandHandler(IEmailService emailService, IUserRepository userRepository, IOptions<ClientAppSettings> frontendSettings, ISecureTokenGenerator secureTokenGenerator, IUnitOfWork unitOfWork)
         {
             _emailService = emailService;
             _userRepository = userRepository;
             _frontendSettings = frontendSettings.Value;
+            _secureTokenGenerator = secureTokenGenerator;
+            _unitOfWork = unitOfWork;
         }
 
-        public async Task Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
+        public async Task<Result> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
         {
-            var user = await _userRepository.GetByEmailAsync(request.Email);
+            var email = Email.Create(request.Email);
+            var user = await _userRepository.GetByEmailAsync(email, cancellationToken);
 
             if(user == null)
             {
-                return;
+                return Result.Success();
             }
 
-            var token = GenerateSecureToken();
+            var token = _secureTokenGenerator.GenerateToken();
 
             user.PasswordResetToken = token;
             user.PasswordResetTokenExpiresAt = DateTime.UtcNow.AddMinutes(15);
 
-            await _userRepository.UpdateAsync(user);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            var encodedToken = HttpUtility.UrlEncode(token);
-            var resetlink = $"{_frontendSettings.BaseUrl}/reset-password?userId={user.Id}&token={encodedToken};";
+            var resetlink = $"{_frontendSettings.BaseUrl}/reset-password?userId={user.Id}&token={Uri.EscapeDataString(token)};";
 
             await _emailService.SendPasswordResetEmailAsync(user.Email, user.FullName, resetlink);
-        }
 
-        private static string GenerateSecureToken()
-        {
-            var bytes = new byte[64];
-            using var rng = RandomNumberGenerator.Create();
-            rng.GetBytes(bytes);
-            return Convert.ToBase64String(bytes);
+            return Result.Success();
         }
     }
 }

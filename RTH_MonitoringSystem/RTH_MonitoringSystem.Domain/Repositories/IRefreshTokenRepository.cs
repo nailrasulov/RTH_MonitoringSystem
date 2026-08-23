@@ -1,20 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using RTH_MonitoringSystem.Domain.Entities;
+﻿using RTH_MonitoringSystem.Domain.Entities;
 
 namespace RTH_MonitoringSystem.Domain.Repositories
 {
     public interface IRefreshTokenRepository
     {
-        Task<RefreshToken?> GetByTokenAsync(string token);
+        Task<RefreshToken?> GetByTokenAsync(string token, CancellationToken cancellationToken = default);
 
-        Task<List<RefreshToken>> GetActiveTokenByUserIdAsync(int userId);
+        Task<List<RefreshToken>> GetActiveTokenByUserIdAsync(int userId, CancellationToken cancellationToken = default);
 
-        Task AddAsync(RefreshToken refreshToken);
-
-        Task UpdateAsync(RefreshToken refreshToken);
+        void Add(RefreshToken refreshToken);
     }
 }

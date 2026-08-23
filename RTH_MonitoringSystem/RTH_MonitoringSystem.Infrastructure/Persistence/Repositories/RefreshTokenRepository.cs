@@ -1,11 +1,6 @@
-﻿using RTH_MonitoringSystem.Domain.Entities;
+﻿using Microsoft.EntityFrameworkCore;
+using RTH_MonitoringSystem.Domain.Entities;
 using RTH_MonitoringSystem.Domain.Repositories;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RTH_MonitoringSystem.Infrastructure.Persistence.Repositories
 {
@@ -18,34 +13,27 @@ namespace RTH_MonitoringSystem.Infrastructure.Persistence.Repositories
             _context = context;
         }
 
-        public async Task AddAsync(RefreshToken refreshToken)
+        public void Add(RefreshToken refreshToken)
         {
-            await _context.RefreshTokens.AddAsync(refreshToken);
-            await _context.SaveChangesAsync();
+            _context.RefreshTokens.Add(refreshToken);
         }
 
-        public async Task<List<RefreshToken>> GetActiveTokenByUserIdAsync(int userId)
+        public Task<List<RefreshToken>> GetActiveTokenByUserIdAsync(int userId, CancellationToken cancellationToken)
         {
-            var tokens = await _context.RefreshTokens
+            var tokens =  _context.RefreshTokens
                                     .Where(rt=>rt.UserId == userId 
                                             && !rt.IsRevoked
                                             && rt.ExpiresAt > DateTime.UtcNow
-                                    ).ToListAsync();
+                                    ).ToListAsync(cancellationToken);
             return tokens;
 
         }
 
-        public async Task<RefreshToken?> GetByTokenAsync(string token)
+        public Task<RefreshToken?> GetByTokenAsync(string token, CancellationToken cancellationToken)
         {
-            var refreshToken = await _context.RefreshTokens
-                                .FirstOrDefaultAsync(rt=>rt.Token==token);
+            var refreshToken =  _context.RefreshTokens
+                                .FirstOrDefaultAsync(rt=>rt.Token==token, cancellationToken);
             return refreshToken;
-        }
-
-        public Task UpdateAsync(RefreshToken refreshToken)
-        {
-            _context.RefreshTokens.Update(refreshToken);
-            return _context.SaveChangesAsync();
         }
     }
 }

@@ -1,13 +1,7 @@
-﻿using RTH_MonitoringSystem.Application.Common;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using RTH_MonitoringSystem.Application.Interfaces;
 using RTH_MonitoringSystem.Domain.Entities;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RTH_MonitoringSystem.Infrastructure.Persistence
 {
@@ -27,6 +21,7 @@ namespace RTH_MonitoringSystem.Infrastructure.Persistence
             }
 
             var manGender = await context.Genders.FirstOrDefaultAsync(g => g.Name == "Man");
+            var adminRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == "Admin");
 
             var admin = new User
             {
@@ -36,7 +31,7 @@ namespace RTH_MonitoringSystem.Infrastructure.Persistence
                 PasswordHash = passwordHasher.HashPassword("Admin123!"),
                 GenderId = manGender.Id,
                 DateOfBirth = DateTime.SpecifyKind(new DateTime(1990, 1, 1), DateTimeKind.Utc),
-                Role = Roles.Admin,
+                RoleId = adminRole.Id,
                 CreatedAt = DateTime.UtcNow,
                 EmailConfirmed = true,
                 IsActive = true

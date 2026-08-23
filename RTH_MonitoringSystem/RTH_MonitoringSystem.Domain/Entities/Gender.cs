@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace RTH_MonitoringSystem.Domain.Entities
+﻿namespace RTH_MonitoringSystem.Domain.Entities
 {
     public class Gender
     {

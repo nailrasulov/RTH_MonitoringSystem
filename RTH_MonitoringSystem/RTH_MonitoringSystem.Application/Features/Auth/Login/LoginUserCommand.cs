@@ -1,13 +1,9 @@
-﻿using RTH_MonitoringSystem.Application.DTO_s;
-using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using MediatR;
+using RTH_MonitoringSystem.Application.Common;
+using RTH_MonitoringSystem.Application.DTO_s;
 
 namespace RTH_MonitoringSystem.Application.Features.Auth.Login
 {
-    public record LoginUserCommand(string Username, string Password) : IRequest<AuthResponseDto>;
+    public record LoginUserCommand(string Username, string Password) : IRequest<Result<AuthResponseDto>>;
 
 }

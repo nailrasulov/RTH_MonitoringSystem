@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection.Metadata;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace RTH_MonitoringSystem.Domain.Entities
+﻿namespace RTH_MonitoringSystem.Domain.Entities
 {
     public class User
     {
@@ -18,12 +11,14 @@ namespace RTH_MonitoringSystem.Domain.Entities
         public int GenderId { get; set; }
         public Gender Gender { get; set; } = default!;
 
-        public string Role { get; set; } = default!;
+        public int RoleId { get; set; }
+        public Role Role { get; set; } = default!;
+
         public DateTime DateOfBirth { get; set; }
         public DateTime CreatedAt { get; set; }
         public bool IsActive { get; set; } = true;
 
-        public int AccessFailedCount { get; set; }
+        public int FailedLoginAttempts { get; set; }
         public DateTime? LockoutEnd { get; set; }
         public bool IsLockedOut => LockoutEnd.HasValue && LockoutEnd.Value > DateTime.UtcNow;
 

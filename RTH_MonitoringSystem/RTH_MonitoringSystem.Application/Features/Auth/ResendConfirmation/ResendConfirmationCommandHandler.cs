@@ -1,58 +1,51 @@
-﻿using RTH_MonitoringSystem.Application.Common;
+﻿using MediatR;
+using Microsoft.Extensions.Options;
+using RTH_MonitoringSystem.Application.Common;
 using RTH_MonitoringSystem.Application.Interfaces;
 using RTH_MonitoringSystem.Domain.Repositories;
-using MediatR;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
-using System.Threading.Tasks;
-using System.Web;
+using RTH_MonitoringSystem.Domain.ValueObjects;
 
 namespace RTH_MonitoringSystem.Application.Features.Auth.ResendConfirmation
 {
-    public class ResendConfirmationCommandHandler : IRequestHandler<ResendConfirmationCommand>
+    public class ResendConfirmationCommandHandler : IRequestHandler<ResendConfirmationCommand, Result>
     {
         private readonly IUserRepository _userRepository;
         private readonly IEmailService _emailService;
-        private readonly FrontendSettings _frontendSettings;
-        public ResendConfirmationCommandHandler(IUserRepository userRepository, IEmailService emailService, IOptions<FrontendSettings> frontendSettings)
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ISecureTokenGenerator _secureTokenGenerator;       
+        private readonly ClientAppSettings _frontendSettings;
+        public ResendConfirmationCommandHandler(IUserRepository userRepository, IEmailService emailService, IOptions<ClientAppSettings> frontendSettings, IUnitOfWork unitOfWork, ISecureTokenGenerator secureTokenGenerator)
         {
             _userRepository = userRepository;
             _emailService = emailService;
             _frontendSettings = frontendSettings.Value;
+            _unitOfWork = unitOfWork;
+            _secureTokenGenerator = secureTokenGenerator;
         }
 
-        public async Task Handle(ResendConfirmationCommand request, CancellationToken cancellationToken)
+        public async Task<Result> Handle(ResendConfirmationCommand request, CancellationToken cancellationToken)
         {
-            var user = await _userRepository.GetByEmailAsync(request.Email);
+            var email = Email.Create(request.Email);
+            var user = await _userRepository.GetByEmailAsync(email, cancellationToken);
 
             if (user == null || user.EmailConfirmed)
             {
-                return;
+                return Result.Success();
             }
 
-            var confirmationToken = GenerateSecureToken();
+            var confirmationToken = _secureTokenGenerator.GenerateToken();
 
             user.EmailConfirmationToken = confirmationToken;
             user.EmailConfirmationTokenExpiresAt = DateTime.UtcNow.AddHours(24);
-            await _userRepository.UpdateAsync(user);
-
-            var encodedToken = HttpUtility.UrlEncode(confirmationToken);
-            var confirmationLink = $"{_frontendSettings.BaseUrl}/confirm-email?userId={user.Id}&token={encodedToken}";
+            await _unitOfWork.SaveChangesAsync(cancellationToken); 
+            
+            var confirmationLink = $"{_frontendSettings.BaseUrl}/confirm-email?userId={user.Id}&token={Uri.EscapeDataString(confirmationToken)}";
 
             await _emailService.SendEmailConfirmationAsync(user.Email, user.FullName, confirmationLink);
+
+            return Result.Success();
         }
 
-        private static string GenerateSecureToken()
-        {
-            var bytes = new byte[64];
-            using var rng = RandomNumberGenerator.Create();
-            rng.GetBytes(bytes);
-            return Convert.ToBase64String(bytes);
-        }
+       
     }
 }

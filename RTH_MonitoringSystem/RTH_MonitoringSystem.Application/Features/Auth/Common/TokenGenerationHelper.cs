@@ -2,11 +2,6 @@
 using RTH_MonitoringSystem.Application.Interfaces;
 using RTH_MonitoringSystem.Domain.Entities;
 using RTH_MonitoringSystem.Domain.Repositories;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RTH_MonitoringSystem.Application.Features.Auth.Common
 {
@@ -21,9 +16,9 @@ namespace RTH_MonitoringSystem.Application.Features.Auth.Common
             _tokenService = tokenService;
         }
 
-        public async Task<AuthResponseDto> GenerateAuthResponseAsync(User user)
+        public Task<AuthResponseDto> GenerateAuthResponseAsync(User user, CancellationToken cancellationToken = default)
         {
-            var accessToken = _tokenService.GenerateAccessToken(user.Id, user.UserName, user.FullName, user.Role);
+            var accessToken = _tokenService.GenerateAccessToken(user.Id, user.UserName, user.FullName, user.Role.Name);
             var refreshTokenValue = _tokenService.GenerateRefreshToken();
 
             var refreshToken = new RefreshToken
@@ -35,13 +30,13 @@ namespace RTH_MonitoringSystem.Application.Features.Auth.Common
                 IsRevoked = false
             };
 
-            await _refreshTokenRepository.AddAsync(refreshToken);
+            _refreshTokenRepository.Add(refreshToken);
 
-            return new AuthResponseDto
+            return Task.FromResult(new AuthResponseDto
             {
                 AccessToken = accessToken,
                 RefreshToken = refreshTokenValue,
-            };
+            });
         }
     }
 }

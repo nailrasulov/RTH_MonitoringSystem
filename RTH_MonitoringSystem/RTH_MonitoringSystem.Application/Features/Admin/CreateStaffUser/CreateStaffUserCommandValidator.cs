@@ -1,15 +1,10 @@
 ﻿using FluentValidation;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace RTH_MonitoringSystem.Application.Features.Admin.CreateAdmin
+namespace RTH_MonitoringSystem.Application.Features.Admin.CreateStaffUser
 {
-    public class CreateAdminCommandValidator : AbstractValidator<CreateAdminCommand>
+    public class CreateStaffUserCommandValidator : AbstractValidator<CreateStaffUserCommand>
     {
-        public CreateAdminCommandValidator()
+        public CreateStaffUserCommandValidator()
         {
             RuleFor(x => x.FullName)
                 .NotEmpty().WithMessage("Zəhmət olmasa ad və soyadı daxil edin.")
@@ -22,8 +17,12 @@ namespace RTH_MonitoringSystem.Application.Features.Admin.CreateAdmin
                     .WithMessage("Seçilmiş doğum tarixi gələcək tarix ola bilməz.");
 
             RuleFor(x => x.GenderId)
-                .NotEmpty().WithMessage("Zəhmət olmasa cinsinizi seçin.")
-                .Must(id => id is 1 or 2).WithMessage("Cins üçün etibarlı dəyər seçilməlidir.");
+                .GreaterThan(0)
+                .WithMessage("Zəhmət olmasa cinsinizi seçin.");
+
+            RuleFor(x => x.RoleId)
+                .GreaterThan(0)
+                .WithMessage("Zəhmət olmasa rolunuzu seçin.");
 
             RuleFor(x => x.Username)
                 .NotEmpty().WithMessage("Zəhmət olmasa istifadəçi adını daxil edin.")

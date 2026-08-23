@@ -1,11 +1,6 @@
-﻿using RTH_MonitoringSystem.Domain.Entities;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using RTH_MonitoringSystem.Domain.Entities;
 
 namespace RTH_MonitoringSystem.Infrastructure.Persistence.Configurations
 {
@@ -24,13 +19,16 @@ namespace RTH_MonitoringSystem.Infrastructure.Persistence.Configurations
 
             builder.Property(u => u.PasswordHash).IsRequired();
 
-            builder.Property(u => u.Role).IsRequired().HasMaxLength(20);
-
             builder.Property(u => u.EmailConfirmationToken).HasMaxLength(512);
 
             builder.HasOne(u => u.Gender)
                 .WithMany()
                 .HasForeignKey(u => u.GenderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(u => u.Role)
+                .WithMany()
+                .HasForeignKey(u => u.RoleId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

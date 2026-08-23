@@ -1,10 +1,5 @@
 ﻿using RTH_MonitoringSystem.Application.DTO_s;
 using RTH_MonitoringSystem.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RTH_MonitoringSystem.Application.Common
 {
@@ -17,8 +12,26 @@ namespace RTH_MonitoringSystem.Application.Common
             Username = user.UserName,
             Email = user.Email,
             DateOfBirth = user.DateOfBirth,
-            Role = user.Role,
+            Role = user.Role.Name,
             Gender = user.Gender.Name
         };
+
+        public static User ToEntity(string fullName, string username, string email, string passwordHash, DateTime dateOfBirth, Gender gender, Role role, bool emailConfirmed = false)
+        {
+            return new User
+            {
+                FullName = fullName,
+                UserName = username,
+                Email = email,
+                PasswordHash = passwordHash,
+                DateOfBirth = dateOfBirth,
+                GenderId = gender.Id,   
+                RoleId = role.Id,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,    
+                EmailConfirmed = emailConfirmed
+            };
+
+        }
     }
 }

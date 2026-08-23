@@ -1,11 +1,6 @@
-﻿using RTH_MonitoringSystem.Application.DTO_s;
-using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Text;
-using System.Threading.Tasks;
+﻿using MediatR;
+using RTH_MonitoringSystem.Application.Common;
+using RTH_MonitoringSystem.Application.DTO_s;
 
 namespace RTH_MonitoringSystem.Application.Features.Auth.Register
 {
@@ -16,5 +11,5 @@ namespace RTH_MonitoringSystem.Application.Features.Auth.Register
         string Username,
         string Email,
         string Password,
-        string ConfirmPassword) : IRequest<UserResponseDto>;
+        string ConfirmPassword) : IRequest<Result<UserResponseDto>>;
 }

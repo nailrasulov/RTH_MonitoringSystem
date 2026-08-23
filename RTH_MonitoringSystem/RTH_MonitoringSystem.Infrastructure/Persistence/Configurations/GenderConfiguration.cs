@@ -1,11 +1,6 @@
-﻿using RTH_MonitoringSystem.Domain.Entities;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using RTH_MonitoringSystem.Domain.Entities;
 
 namespace RTH_MonitoringSystem.Infrastructure.Persistence.Configurations
 {

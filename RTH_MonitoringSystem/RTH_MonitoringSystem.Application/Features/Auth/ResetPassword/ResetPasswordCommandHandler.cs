@@ -1,45 +1,45 @@
-﻿using RTH_MonitoringSystem.Application.Interfaces;
+﻿using MediatR;
+using RTH_MonitoringSystem.Application.Common;
+using RTH_MonitoringSystem.Application.Interfaces;
 using RTH_MonitoringSystem.Domain.Exceptions;
 using RTH_MonitoringSystem.Domain.Repositories;
-using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RTH_MonitoringSystem.Application.Features.Auth.ResetPassword
 {
-    public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand>
+    public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand,Result>
     {
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher _passwordHasher;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public ResetPasswordCommandHandler(IUserRepository userRepository, IPasswordHasher passwordHasher)
+        public ResetPasswordCommandHandler(IUserRepository userRepository, IPasswordHasher passwordHasher, IUnitOfWork unitOfWork)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
+            _unitOfWork = unitOfWork;
         }
 
-        public async Task Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
+        public async Task<Result> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
         {
-            var user = await _userRepository.GetByIdAsync(request.UserId);
+            var user = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
             
             if (user == null || user.PasswordResetToken != request.Token)
             {
-                throw new ResultException(ErrorCode.InvalidResetToken, "Şifrə sıfırlama linki etibarsızdır və ya vaxtı bitib.");
+                return Result.Failure(ErrorCode.InvalidResetToken, "Şifrə sıfırlama linki etibarsızdır və ya vaxtı bitib.");
             }
 
             if (user.PasswordResetTokenExpiresAt == null || user.PasswordResetTokenExpiresAt<DateTime.UtcNow)
             {
-                throw new ResultException(ErrorCode.InvalidResetToken, "Şifrə sıfırlama linki etibarsızdır və ya vaxtı bitib.");
+                return Result.Failure(ErrorCode.InvalidResetToken, "Şifrə sıfırlama linki etibarsızdır və ya vaxtı bitib.");
             }
 
             user.PasswordHash = _passwordHasher.HashPassword(request.NewPassword);
             user.PasswordResetToken = null;
             user.PasswordResetTokenExpiresAt = null;
 
-            await _userRepository.UpdateAsync(user);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return Result.Success();
         }
     }
 }

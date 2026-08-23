@@ -1,71 +1,70 @@
-﻿using RTH_MonitoringSystem.Application.DTO_s;
+﻿using MediatR;
+using RTH_MonitoringSystem.Application.Common;
+using RTH_MonitoringSystem.Application.DTO_s;
 using RTH_MonitoringSystem.Application.Features.Auth.Common;
 using RTH_MonitoringSystem.Application.Interfaces;
 using RTH_MonitoringSystem.Domain.Exceptions;
 using RTH_MonitoringSystem.Domain.Repositories;
-using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net.Http.Headers;
-using System.Security.Authentication;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace RTH_MonitoringSystem.Application.Features.Auth.Login
 {
-    public class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, AuthResponseDto>
+    public class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, Result<AuthResponseDto>>
     {
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher _passwordHasher;
         private readonly ITokenGenerationHelper _tokenGenerationHelper;
+        private readonly IUnitOfWork _unitOfWork;   
 
         private const int MaxFailedAttempts = 5;
         private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
-        public LoginUserCommandHandler(IUserRepository userRepository, IPasswordHasher passwordHasher, ITokenGenerationHelper tokenGenerationHelper)
+        public LoginUserCommandHandler(IUserRepository userRepository, IPasswordHasher passwordHasher, ITokenGenerationHelper tokenGenerationHelper, IUnitOfWork unitOfWork)
         {
             _userRepository = userRepository;
-            _passwordHasher = passwordHasher;   
+            _passwordHasher = passwordHasher;
             _tokenGenerationHelper = tokenGenerationHelper;
+            _unitOfWork = unitOfWork;
         }
 
-        public async Task<AuthResponseDto> Handle(LoginUserCommand request, CancellationToken cancellationToken)
+        public async Task<Result<AuthResponseDto>> Handle(LoginUserCommand request, CancellationToken cancellationToken)
         {
-            var user = await _userRepository.GetByUsernameAsync(request.Username);
+            var user = await _userRepository.GetByUsernameAsync(request.Username, cancellationToken);
             if(user==null || !user.IsActive)
             {
-                throw new ResultException(ErrorCode.InvalidCredentials, "İstifadəçi adı və ya şifrə yanlışdır.");
+                return Result<AuthResponseDto>.Failure(ErrorCode.InvalidCredentials, "İstifadəçi adı və ya şifrə yanlışdır.");
             }
 
             if(user.IsLockedOut)
             {
-                throw new ResultException(ErrorCode.AccountLockedOut, "Çoxsaylı yanlış cəhd! Hesabınız 15 dəqiqəlik bloklandı.");
+                return Result<AuthResponseDto>.Failure(ErrorCode.AccountLockedOut, "Çoxsaylı yanlış cəhd! Hesabınız 15 dəqiqəlik bloklanib.");
             }
 
             var isValid = _passwordHasher.Verify(request.Password, user.PasswordHash);
             if(!isValid)
             {
-                user.AccessFailedCount++;
-                if(user.AccessFailedCount >= MaxFailedAttempts)
+                user.FailedLoginAttempts++;
+                if(user.FailedLoginAttempts >= MaxFailedAttempts)
                 {
                     user.LockoutEnd = DateTime.UtcNow.Add(LockoutDuration);
-                    user.AccessFailedCount = 0;
+                    user.FailedLoginAttempts = 0;
                 }
-                await _userRepository.UpdateAsync(user);
-                throw new ResultException(ErrorCode.InvalidCredentials, "İstifadəçi adı və ya şifrə yanlışdır.");
+                await _unitOfWork.SaveChangesAsync();
+                return Result<AuthResponseDto>.Failure(ErrorCode.InvalidCredentials, "İstifadəçi adı və ya şifrə yanlışdır.");
             }
 
             if(!user.EmailConfirmed)
             {
-                throw new ResultException(ErrorCode.EmailNotConfirmed, "Email ünvanınız təsdiqlənməyib. Zəhmət olmasa email-inizi yoxlayın.");
+                return Result<AuthResponseDto>.Failure(ErrorCode.EmailNotConfirmed, "Email ünvanınız təsdiqlənməyib. Zəhmət olmasa email-inizi yoxlayın.");
             }
 
-            user.AccessFailedCount = 0;
-            user.LockoutEnd = null;
-            await _userRepository.UpdateAsync(user); 
+            user.FailedLoginAttempts = 0;
+            user.LockoutEnd = null; 
 
-            return await _tokenGenerationHelper.GenerateAuthResponseAsync(user);
+            var authResponse = await _tokenGenerationHelper.GenerateAuthResponseAsync(user, cancellationToken);
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return Result<AuthResponseDto>.Success(authResponse);
         }
     }
 }

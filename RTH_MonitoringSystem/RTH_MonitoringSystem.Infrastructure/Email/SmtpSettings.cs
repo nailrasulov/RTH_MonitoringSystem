@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace RTH_MonitoringSystem.Infrastructure.Email
+﻿namespace RTH_MonitoringSystem.Infrastructure.Email
 {
     public class SmtpSettings
     {

@@ -1,20 +1,15 @@
 ﻿using RTH_MonitoringSystem.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using RTH_MonitoringSystem.Domain.ValueObjects;
 
 namespace RTH_MonitoringSystem.Domain.Repositories
 {
     public interface IUserRepository
     {
-        Task<User?> GetByIdAsync(int id);
-        Task<User?> GetByEmailAsync(string email);
-        Task<User?> GetByUsernameAsync(string username);
-        Task<bool> ExistsByUsernameAsync(string username);
-        Task<bool> ExistsByEmailAsync(string email);//value object
-        Task AddAsync(User user);
-        Task UpdateAsync(User user);    
+        Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+        Task<User?> GetByEmailAsync(Email email, CancellationToken cancellationToken = default);
+        Task<User?> GetByUsernameAsync(string username, CancellationToken cancellationToken = default);
+        Task<bool> ExistsByUsernameAsync(string username, CancellationToken cancellationToken = default);
+        Task<bool> ExistsByEmailAsync(Email email, CancellationToken cancellationToken = default);
+        void Add(User user);
     }
 }
